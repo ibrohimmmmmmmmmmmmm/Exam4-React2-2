@@ -39,7 +39,9 @@ async function storagePlugin(app: FastifyInstance): Promise<void> {
     scope.removeAllContentTypeParsers();
     scope.addContentTypeParser('*', { parseAs: 'buffer' }, (_req, body, done) => done(null, body));
 
-    scope.put('/internal/storage/*', async (request, reply) => {
+    // Internal, unversioned routes (not under `/api/v1`) — hidden from the
+    // OpenAPI doc so they don't get a wrong base path in the published servers.
+    scope.put('/internal/storage/*', { schema: { hide: true } }, async (request, reply) => {
       const key = (request.params as Record<string, string>)['*'] ?? '';
       const body = request.body;
       if (!Buffer.isBuffer(body)) throw AppError.badRequest('Request body must be raw bytes');
@@ -54,7 +56,7 @@ async function storagePlugin(app: FastifyInstance): Promise<void> {
       return reply.code(204).send();
     });
 
-    scope.get('/internal/storage/*', async (request, reply) => {
+    scope.get('/internal/storage/*', { schema: { hide: true } }, async (request, reply) => {
       const key = (request.params as Record<string, string>)['*'] ?? '';
       let stream;
       try {

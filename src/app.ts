@@ -87,7 +87,10 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
   // Liveness/readiness probe. Liveness always returns ok if the process is up;
   // readiness additionally pings the database so orchestrators don't route
   // traffic to an instance that can't reach its DB.
-  app.get('/health', async (_request, reply) => {
+  // `hide: true` keeps this operational probe out of the OpenAPI doc — it lives
+  // at the root, not under the `/api/v1` server base, so documenting it would
+  // give it a wrong "Try it out" URL.
+  app.get('/health', { schema: { hide: true } }, async (_request, reply) => {
     try {
       await app.prisma.$queryRaw`SELECT 1`;
       return { status: 'ok', uptime: process.uptime(), db: 'up' };

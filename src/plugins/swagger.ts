@@ -9,8 +9,15 @@ import fp from 'fastify-plugin';
 import type { FastifyInstance } from 'fastify';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
+import { config } from '../config/index.js';
 
 async function swaggerPlugin(app: FastifyInstance): Promise<void> {
+  // Absolute, environment-aware base URL so the "Try it out" calls in /docs hit
+  // the actual deployed server (e.g. the Render URL) from anywhere — not a path
+  // relative to wherever the docs page happens to be opened. Trailing slash is
+  // stripped so we never produce a double slash before `/api/v1`.
+  const baseUrl = `${config.PUBLIC_BASE_URL.replace(/\/+$/, '')}/api/v1`;
+
   await app.register(swagger, {
     openapi: {
       info: {
@@ -18,7 +25,7 @@ async function swaggerPlugin(app: FastifyInstance): Promise<void> {
         description: 'Plane/Jira-inspired multi-tenant task management REST API.',
         version: '0.1.0',
       },
-      servers: [{ url: '/api/v1', description: 'API v1 base path' }],
+      servers: [{ url: baseUrl, description: 'API v1 base path' }],
       components: {
         securitySchemes: {
           bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
